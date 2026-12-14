@@ -4,6 +4,17 @@ Vehicle management and after-sales services platform (capitolato C4, proposed by
 
 The project documentation, with the rules of this repository (Norme di Progetto), is published at https://ampalis-team.github.io/documentazione/.
 
+## Getting started
+
+Requirements: Docker with Docker Compose.
+
+1. Copy `.env.example` to `.env` and choose a password.
+2. Start the infrastructure: `docker compose up -d`.
+3. Check it: `docker compose ps` shows `postgres` and `nats` as `healthy`, and http://localhost:8222/jsz shows JetStream enabled.
+4. Stop it with `docker compose down`; add `-v` to delete the data as well.
+
+PostgreSQL has one database per service, created at the first start by `infra/postgres/init/01-create-databases.sql`.
+
 ## Conventions
 
 - Code, names, comments and commit messages are in English; issues and documents are in Italian.
