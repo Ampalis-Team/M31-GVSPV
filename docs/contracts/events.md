@@ -74,3 +74,39 @@ Published by: identity. Consumed by: identity.
   "expiresAt": "..."
 }
 ```
+
+## 3. Telemetry
+
+Published by: simulator. Consumed by: vehicles.
+
+```json
+{
+  "eventId": "...",
+  "occurredAt": "2026-12-20T10:00:00Z",
+  "vin": "...",
+  "measuredAt": "2026-12-20T10:00:00Z",
+  "signals": { "<VSS path>": <value> }
+}
+```
+
+`signals` is a map from VSS path to its raw measured value. Only the keys
+applicable to the vehicle's trim profile (H1–H3 for hybrids, E1–E3 for
+electrics) are present: not every vehicle sends every signal.
+
+### Allowed VSS paths
+
+| Path                                                              | Unit     |
+|--------------------------------------------------------------------|----------|
+| `Vehicle.TraveledDistance`                                          | km       |
+| `Vehicle.Speed`                                                     | km/h     |
+| `Vehicle.Powertrain.Range`                                          | km       |
+| `Vehicle.Exterior.AirTemperature`                                   | °C       |
+| `Vehicle.Powertrain.TractionBattery.StateOfCharge.Displayed`        | %        |
+| `Vehicle.Powertrain.TractionBattery.Charging.IsCharging`            | bool     |
+| `Vehicle.Powertrain.TractionBattery.StateOfHealth`                  | %        |
+| `Vehicle.Powertrain.TractionBattery.NetCapacity`                    | kWh      |
+| `Vehicle.Powertrain.FuelSystem.RelativeLevel`                       | %        |
+| `Vehicle.Powertrain.FuelSystem.AverageConsumption`                  | l/100km  |
+| `Vehicle.Powertrain.CombustionEngine.EngineCoolant.Temperature`     | °C       |
+| `Vehicle.Chassis.Axle.{Row1,Row2}.Wheel.{Left,Right}.Tire.Pressure` | kPa (raw)|
+| `Vehicle.Chassis.Axle.{Row1,Row2}.Wheel.{Left,Right}.Tire.IsPressureLow` | bool |
