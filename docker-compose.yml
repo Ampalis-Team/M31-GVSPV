@@ -1,6 +1,13 @@
 # Development environment of the PoC: the infrastructure shared by all services.
-# Services are added here as they are written (see "PoC structure" in README.md).
+# Each service keeps its own compose.yaml in its folder (see "PoC structure" in README.md).
 name: gvspv-poc
+
+include:
+  - services/identity/compose.yaml
+  - services/catalog/compose.yaml
+  - services/vehicles/compose.yaml
+  - simulator/compose.yaml
+  - infra/nginx/compose.yaml
 
 services:
   postgres:

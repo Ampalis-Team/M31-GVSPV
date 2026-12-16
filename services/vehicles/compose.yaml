@@ -1,0 +1,3 @@
+# Compose service of vehicles, included by the docker-compose.yml at the root.
+# Empty until the service is written.
+services: {}
