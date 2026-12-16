@@ -197,3 +197,15 @@ The administrator is created as a pending `dealer_admin` with an invitation vali
 ```
 
 `204` if the account is activated; `404` if the invitation does not exist; `410` if it is expired or already used.
+
+## 5. Development tokens
+
+Until `identity` offers the login, `scripts/dev-token.mjs` signs a token with the same claims, using only `node:crypto`. It reads `JWT_SECRET` from the environment or from the `.env` at the root.
+
+```sh
+node scripts/dev-token.mjs manufacturer_admin admin@example.com
+node scripts/dev-token.mjs dealer_admin operatore@example.com <dealerId>
+node scripts/dev-token.mjs owner mario.rossi@example.com
+```
+
+It prints the token, valid for 8 hours, to use as `Authorization: Bearer <token>`.
