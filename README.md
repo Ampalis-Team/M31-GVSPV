@@ -6,14 +6,20 @@ The project documentation, with the rules of this repository (Norme di Progetto)
 
 ## Getting started
 
-Requirements: Docker with Docker Compose.
+Requirements: Docker with Docker Compose 2.20 or later.
 
-1. Copy `.env.example` to `.env` and choose a password.
+1. Copy `.env.example` to `.env`, choose a password and set `JWT_SECRET` to a long random value, for example the output of `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 2. Start the infrastructure: `docker compose up -d`.
 3. Check it: `docker compose ps` shows `postgres` and `nats` as `healthy`, and http://localhost:8222/jsz shows JetStream enabled.
 4. Stop it with `docker compose down`; add `-v` to delete the data as well.
 
 PostgreSQL has one database per service, created at the first start by `infra/postgres/init/01-create-databases.sql`.
+
+### Compose layout
+
+`docker-compose.yml` defines the shared infrastructure (PostgreSQL and NATS) and includes the `compose.yaml` in the folder of each service: `services/identity`, `services/catalog`, `services/vehicles`, `simulator` and `infra/nginx`. Each one defines only the services of its folder, so work on different services does not touch the same file; paths in it, such as `build: .`, are relative to its folder. A folder whose service is not written yet has a `compose.yaml` with `services: {}`.
+
+Every command runs from the root, for example `docker compose up -d --build identity` or `docker compose logs -f identity`.
 
 ## Conventions
 
