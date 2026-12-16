@@ -7,10 +7,10 @@ streams, consumers and the payload of every event.
 
 ### Streams
 
-| Stream      | Subjects        | Retention | Notes                          |
-|-------------|-----------------|-----------|--------------------------------|
-| `EVENTS`    | `dealer.invited`, `owner.invited`, `vehicle.sold` | limits | business events |
-| `TELEMETRY` | `telemetry.>`   | limits, max_age: 1h      | vehicle signals                |
+| Stream      | Subjects           | Retention            | Storage       | Notes            |
+|-------------|---------------------|-----------------------|----------------|------------------|
+| `EVENTS`    | `dealer.invited`, `owner.invited`, `vehicle.sold` | limits | storage: file | business events |
+| `TELEMETRY` | `telemetry.<vin>`  | limits, max_age: 1h | storage: file | vehicle signals  |
 
 Whoever publishes or consumes creates the stream at startup if it is missing.
 
@@ -30,7 +30,7 @@ Whoever publishes or consumes creates the stream at startup if it is missing.
 | `eventId`    | UUID          | Also sent as the `Nats-Msg-Id` header, to avoid duplicates |
 | `occurredAt` | ISO 8601 date | When the event happened                       |
 
-### `vehicles.sold`
+### `vehicle.sold`
 
 Published by: vehicles. Consumed by: identity.
 
@@ -46,7 +46,7 @@ Published by: vehicles. Consumed by: identity.
 
 ### `dealer.invited`
 
-Published by: identity. Consumed by: identity. 
+Published by: identity. Not consumed yet.
 
 ```json
 {
@@ -62,13 +62,13 @@ Published by: identity. Consumed by: identity.
 
 ### `owner.invited`
 
-Published by: identity. Consumed by: identity.
+Published by: identity. Not consumed yet.
 
 ```json
 {
   "eventId": "...",
   "occurredAt": "2026-12-20T10:00:00Z",
-  "relatedVin": "...",
+  "vin": "...",
   "email": "...",
   "invitationUrl": "...",
   "expiresAt": "..."
@@ -89,17 +89,39 @@ Published by: simulator. Consumed by: vehicles.
 }
 ```
 
+`occurredAt` is when the event was published (sent on the wire); 
+`measuredAt` is when the signal was actually read on the vehicle. 
+The two can differ, and `measuredAt` is what is used to flag telemetry as "Not updated" once it is
+older than 7 days.
+
 `signals` is a map from VSS path to its raw measured value. Only the keys
 applicable to the vehicle's trim profile (H1–H3 for hybrids, E1–E3 for
-electrics) are present: not every vehicle sends every signal.
+electrics) are present: not every vehicle sends every signal. Values are raw
+(e.g. metres, kPa); conversion to display units (km, bar) happens only on
+screen, never in this payload. Example:
+
+```json
+{
+  "eventId": "...",
+  "occurredAt": "2026-12-20T10:00:00Z",
+  "vin": "...",
+  "measuredAt": "2026-12-20T09:59:58Z",
+  "signals": {
+    "Vehicle.TraveledDistance": 29350000,
+    "Vehicle.Speed": 112,
+    "Vehicle.Powertrain.Range": 184000,
+    "Vehicle.Chassis.Axle.Row1.Wheel.Left.Tire.Pressure": 230
+  }
+}
+```
 
 ### Allowed VSS paths
 
 | Path                                                              | Unit     |
 |--------------------------------------------------------------------|----------|
-| `Vehicle.TraveledDistance`                                          | km       |
+| `Vehicle.TraveledDistance`                                          | m       |
 | `Vehicle.Speed`                                                     | km/h     |
-| `Vehicle.Powertrain.Range`                                          | km       |
+| `Vehicle.Powertrain.Range`                                          | m       |
 | `Vehicle.Exterior.AirTemperature`                                   | °C       |
 | `Vehicle.Powertrain.TractionBattery.StateOfCharge.Displayed`        | %        |
 | `Vehicle.Powertrain.TractionBattery.Charging.IsCharging`            | bool     |
