@@ -10,7 +10,7 @@ streams, consumers and the payload of every event.
 | Stream      | Subjects           | Retention            | Storage       | Notes            |
 |-------------|---------------------|-----------------------|----------------|------------------|
 | `EVENTS`    | `dealer.invited`, `owner.invited`, `vehicle.sold` | limits | storage: file | business events |
-| `TELEMETRY` | `telemetry.<vin>`  | limits, max_age: 1h | storage: file | vehicle signals  |
+| `TELEMETRY` | `telemetry.>`  | limits, max_age: 1h | storage: file | vehicle signals  |
 
 Whoever publishes or consumes creates the stream at startup if it is missing.
 
@@ -46,7 +46,8 @@ Published by: vehicles. Consumed by: identity.
 
 ### `dealer.invited`
 
-Published by: identity. Not consumed yet.
+Published by: identity. 
+Consumer: notifications (not implemented yet, in the first two flows identity only logs the invitation link as a simulated email).
 
 ```json
 {
@@ -62,7 +63,8 @@ Published by: identity. Not consumed yet.
 
 ### `owner.invited`
 
-Published by: identity. Not consumed yet.
+Published by: identity. 
+Consumer: notifications (not implemented yet, in the first two flows identity only logs the invitation link as a simulated email).
 
 ```json
 {
