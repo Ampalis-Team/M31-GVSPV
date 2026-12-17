@@ -1,0 +1,3 @@
+# Compose service of the Nginx gateway, included by the docker-compose.yml at the root.
+# Empty until the gateway is configured.
+services: {}
