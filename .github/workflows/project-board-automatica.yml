@@ -1,0 +1,21 @@
+name: Project Board automatica
+
+on:
+  issues:
+    types: [opened, closed]
+  pull_request:
+    types: [opened, reopened]
+  push:
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  project:
+    uses: Ampalis-Team/documentazione/.github/workflows/project-board-automatica.yml@main
+    with:
+      app-client-id: ${{ vars.APP_CLIENT_ID }}
+      progetto-numero: ${{ vars.PROGETTO_NUMERO }}
+    secrets:
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
