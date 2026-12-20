@@ -1,3 +1,16 @@
 # Compose service of identity, included by the docker-compose.yml at the root.
-# Empty until the service is written.
-services: {}
+services:
+  identity:
+    build: .
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/identity
+      NATS_URL: nats://nats:4222
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "3001:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
