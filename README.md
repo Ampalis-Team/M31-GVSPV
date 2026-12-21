@@ -6,7 +6,7 @@ The project documentation, with the rules of this repository (Norme di Progetto)
 
 ## Getting started
 
-Requirements: Docker with Docker Compose 2.20 or later.
+Requirements: Docker with Docker Compose 2.20 or later, and Node.js 20.12 or later for the command that generates `JWT_SECRET` and for `scripts/dev-token.mjs`.
 
 1. Copy `.env.example` to `.env`, choose a password and set `JWT_SECRET` to a long random value, for example the output of `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 2. Start the infrastructure: `docker compose up -d`.
