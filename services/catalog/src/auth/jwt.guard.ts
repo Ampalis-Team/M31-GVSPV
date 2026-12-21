@@ -27,7 +27,10 @@ export class JwtGuard implements CanActivate {
     } catch {
       throw new UnauthorizedException();
     }
-    const roles = this.reflector.get<string[]>(ROLES, context.getHandler());
+    const roles = this.reflector.getAllAndOverride<string[]>(ROLES, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
     if (roles && !roles.includes(request.user.role))
       throw new ForbiddenException();
     return true;
