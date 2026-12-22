@@ -7,6 +7,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { CreateModelDto } from './dto/create-model.dto';
+import { CreateVariantDto } from './dto/create-variant.dto';
 import { ModelsService } from './models.service';
 
 @Controller('models')
@@ -26,5 +27,13 @@ export class ModelsController {
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.models.findOne(id);
+  }
+
+  @Post(':id/variants')
+  addVariant(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateVariantDto,
+  ) {
+    return this.models.addVariant(id, dto);
   }
 }

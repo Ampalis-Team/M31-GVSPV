@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Variant } from './variant.entity';
 
 @Entity()
 export class Model {
@@ -10,4 +11,7 @@ export class Model {
 
   @Column()
   bodyType: string;
+
+  @OneToMany(() => Variant, (variant) => variant.model)
+  variants: Variant[];
 }
