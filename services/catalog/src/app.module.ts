@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ModelsModule } from './models/models.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
         secret: config.getOrThrow<string>('JWT_SECRET'),
       }),
     }),
+    ModelsModule,
   ],
   controllers: [],
   providers: [],
