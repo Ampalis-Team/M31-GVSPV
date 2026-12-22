@@ -1,4 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Organization } from '../users/organization.entity';
@@ -27,5 +31,11 @@ export class DealersService {
       phone: dto.phone,
       email: dto.email,
     });
+  }
+
+  async findOne(id: string): Promise<Organization> {
+    const dealer = await this.organizations.findOneBy({ id, type: 'dealer' });
+    if (!dealer) throw new NotFoundException('Dealer not found');
+    return dealer;
   }
 }

@@ -1,5 +1,18 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { Roles } from '../auth/roles.decorator';
 import { CreateDealerDto } from './create-dealer.dto';
@@ -18,5 +31,12 @@ export class DealersController {
   @ApiCreatedResponse({ type: DealerDto })
   async create(@Body() dto: CreateDealerDto): Promise<DealerDto> {
     return toDealerDto(await this.dealers.create(dto));
+  }
+
+  // No @Roles: the other services call it with the token of their own user.
+  @Get(':id')
+  @ApiOkResponse({ type: DealerDto })
+  async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<DealerDto> {
+    return toDealerDto(await this.dealers.findOne(id));
   }
 }
