@@ -1,3 +1,16 @@
 # Compose service of vehicles, included by the docker-compose.yml at the root.
-# Empty until the service is written.
-services: {}
+services:
+  vehicles:
+    build: .
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/vehicles
+      NATS_URL: nats://nats:4222
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "3003:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
