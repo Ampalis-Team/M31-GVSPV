@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, QueryFailedError, Repository } from 'typeorm';
+import { EventsService } from '../events/events.service';
 import { InvitationsService } from '../invitations/invitations.service';
 import { Organization } from '../users/organization.entity';
 import { User } from '../users/user.entity';
@@ -17,6 +18,7 @@ export class DealersService {
     private readonly organizations: Repository<Organization>,
     private readonly dataSource: DataSource,
     private readonly invitations: InvitationsService,
+    private readonly events: EventsService,
   ) {}
 
   async create(dto: CreateDealerDto): Promise<Organization> {
@@ -24,7 +26,7 @@ export class DealersService {
     try {
       // The dealer, its first admin and the invitation are saved together:
       // with an email already in use none of them is saved.
-      const dealer = await this.dataSource.transaction(async (manager) => {
+      const { dealer } = await this.dataSource.transaction(async (manager) => {
         if (await manager.existsBy(User, { email: adminEmail })) {
           throw new ConflictException('A user with this email already exists');
         }
@@ -42,8 +44,18 @@ export class DealersService {
           role: 'dealer_admin',
           organizationId: dealer.id,
         });
-        await this.invitations.create(manager, admin);
-        return dealer;
+        const invitation = await this.invitations.create(manager, admin);
+
+        // Published before the commit: if NATS refuses the event nothing is
+        // saved and the request can be repeated.
+        await this.events.publish('dealer.invited', {
+          dealerId: dealer.id,
+          dealerName: dealer.name,
+          email: adminEmail,
+          invitationUrl: invitation.url,
+          expiresAt: invitation.expiresAt.toISOString(),
+        });
+        return { dealer, invitation };
       });
 
       return dealer;
