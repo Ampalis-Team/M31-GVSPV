@@ -69,7 +69,7 @@ export class JwtGuard implements CanActivate {
     } catch {
       throw new UnauthorizedException();
     }
-    const roles = this.reflector.get<string[]>(ROLES, context.getHandler());
+    const roles = this.reflector.getAllAndOverride<string[]>(ROLES, [context.getHandler(), context.getClass()]);
     if (roles && !roles.includes(request.user.role)) throw new ForbiddenException();
     return true;
   }
@@ -89,7 +89,7 @@ export class JwtGuard implements CanActivate {
 
 The Go simulator uses `github.com/nats-io/nats.go` with its `jetstream` package.
 
-Each Nest.js service reads `PORT` (3000), `DATABASE_URL`, `NATS_URL` and `JWT_SECRET`.
+Each Nest.js service reads `PORT` (3000), `DATABASE_URL` and `JWT_SECRET`; the services that publish or consume events also read `NATS_URL`.
 
 ## 3. API conventions
 
