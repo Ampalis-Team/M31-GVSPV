@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateModelDto } from './dto/create-model.dto';
@@ -31,12 +35,20 @@ export class ModelsService {
   }
 
   async addVariant(modelId: string, dto: CreateVariantDto): Promise<Variant> {
+    if (
+      dto.productionEndYear &&
+      dto.productionEndYear < dto.productionStartYear
+    )
+      throw new BadRequestException([
+        'productionEndYear must not be before productionStartYear',
+      ]);
     if (!(await this.models.existsBy({ id: modelId })))
       throw new NotFoundException('Model not found');
+    const variant = this.variants.create(dto);
     return this.variants.save(
-      this.variants.create({
-        ...dto,
+      this.variants.merge(variant, {
         model: { id: modelId },
+        // Every vehicle belongs to a trim, so each variant starts with a base one.
         trims: [{ name: 'Base' }],
       }),
     );
