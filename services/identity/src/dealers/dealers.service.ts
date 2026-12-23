@@ -4,7 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, QueryFailedError, Repository } from 'typeorm';
+import { InvitationsService } from '../invitations/invitations.service';
 import { Organization } from '../users/organization.entity';
 import { User } from '../users/user.entity';
 import { CreateDealerDto } from './create-dealer.dto';
@@ -14,23 +15,49 @@ export class DealersService {
   constructor(
     @InjectRepository(Organization)
     private readonly organizations: Repository<Organization>,
-    @InjectRepository(User)
-    private readonly users: Repository<User>,
+    private readonly dataSource: DataSource,
+    private readonly invitations: InvitationsService,
   ) {}
 
   async create(dto: CreateDealerDto): Promise<Organization> {
-    // adminEmail becomes the login of the dealer's first admin, so it cannot belong to another user.
     const adminEmail = dto.adminEmail.trim().toLowerCase();
-    if (await this.users.existsBy({ email: adminEmail })) {
-      throw new ConflictException('A user with this email already exists');
+    try {
+      // The dealer, its first admin and the invitation are saved together:
+      // with an email already in use none of them is saved.
+      const dealer = await this.dataSource.transaction(async (manager) => {
+        if (await manager.existsBy(User, { email: adminEmail })) {
+          throw new ConflictException('A user with this email already exists');
+        }
+        const dealer = await manager.save(Organization, {
+          type: 'dealer',
+          name: dto.name,
+          address: dto.address,
+          phone: dto.phone,
+          email: dto.email,
+        });
+        // Pending account: no password until the admin accepts the invitation.
+        const admin = await manager.save(User, {
+          email: adminEmail,
+          passwordHash: null,
+          role: 'dealer_admin',
+          organizationId: dealer.id,
+        });
+        await this.invitations.create(manager, admin);
+        return dealer;
+      });
+
+      return dealer;
+    } catch (error) {
+      // Two requests with the same adminEmail at the same time: the unique
+      // email of User refuses the second one.
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string }).code === '23505'
+      ) {
+        throw new ConflictException('A user with this email already exists');
+      }
+      throw error;
     }
-    return this.organizations.save({
-      type: 'dealer',
-      name: dto.name,
-      address: dto.address,
-      phone: dto.phone,
-      email: dto.email,
-    });
   }
 
   async findOne(id: string): Promise<Organization> {
