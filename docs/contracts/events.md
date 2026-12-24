@@ -96,6 +96,8 @@ Published by: simulator. Consumed by: vehicles.
 The two can differ, and `measuredAt` is what is used to flag telemetry as "Not updated" once it is
 older than 7 days.
 
+`vin` has 17 characters: capital letters and digits, without I, O and Q (ISO 3779).
+
 `signals` is a map from VSS path to its raw measured value. Only the keys
 applicable to the vehicle's trim profile (H1–H3 for hybrids, E1–E3 for
 electrics) are present: not every vehicle sends every signal. Values are raw
