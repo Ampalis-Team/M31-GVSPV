@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { Vehicle } from './vehicle.entity';
+import { CatalogService } from './catalog.service';
 
 // PostgreSQL error code for a duplicate value in a unique column.
 const UNIQUE_VIOLATION = '23505';
@@ -11,9 +12,11 @@ const UNIQUE_VIOLATION = '23505';
 export class VehiclesService {
   constructor(
     @InjectRepository(Vehicle) private readonly vehicles: Repository<Vehicle>,
+    private readonly catalog: CatalogService,
   ) {}
 
-  async create(dto: CreateVehicleDto): Promise<Vehicle> {
+  async create(dto: CreateVehicleDto, authorization: string): Promise<Vehicle> {
+    await this.catalog.checkTrim(dto.trimId, authorization);
     try {
       return await this.vehicles.save(this.vehicles.create(dto));
     } catch (error) {
