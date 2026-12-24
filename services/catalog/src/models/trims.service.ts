@@ -20,4 +20,13 @@ export class TrimsService {
       this.trims.merge(trim, { variant: { id: variantId } }),
     );
   }
+
+  async findOne(id: string): Promise<Trim> {
+    const trim = await this.trims.findOne({
+      where: { id },
+      relations: { variant: { model: true } },
+    });
+    if (!trim) throw new NotFoundException('Trim not found');
+    return trim;
+  }
 }

@@ -4,6 +4,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Get,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
@@ -22,5 +23,10 @@ export class TrimsController {
   @Roles('manufacturer_admin')
   create(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CreateTrimDto) {
     return this.trims.create(id, dto);
+  }
+
+  @Get('trims/:id')
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.trims.findOne(id);
   }
 }
