@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { CreateTrimDto } from './dto/create-trim.dto';
 import { Trim } from './trim.entity';
 import { Variant } from './variant.entity';
+import { COMMON_SIGNALS } from './signals';
 
 @Injectable()
 export class TrimsService {
@@ -17,7 +18,11 @@ export class TrimsService {
       throw new NotFoundException('Variant not found');
     const trim = this.trims.create(dto);
     return this.trims.save(
-      this.trims.merge(trim, { variant: { id: variantId } }),
+      this.trims.merge(trim, {
+        variant: { id: variantId },
+        // Every trim has the common signals, even when the request leaves them out.
+        signals: [...new Set([...COMMON_SIGNALS, ...dto.signals])],
+      }),
     );
   }
 
