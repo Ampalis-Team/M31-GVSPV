@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { EntityManager } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
+import { hashPassword } from '../users/password';
 import { User } from '../users/user.entity';
 import { Invitation } from './invitation.entity';
 
@@ -20,6 +21,8 @@ export function hashToken(token: string): string {
 
 @Injectable()
 export class InvitationsService {
+  constructor(private readonly dataSource: DataSource) {}
+
   // Takes the manager of the caller's transaction, so the invitation is saved
   // together with the account it activates.
   async create(manager: EntityManager, user: User): Promise<CreatedInvitation> {
@@ -31,5 +34,18 @@ export class InvitationsService {
       expiresAt,
     });
     return { url: `${INVITATION_BASE_URL}/${token}/accept`, expiresAt };
+  }
+
+  async accept(token: string, password: string): Promise<void> {
+    const passwordHash = await hashPassword(password);
+    await this.dataSource.transaction(async (manager) => {
+      const invitation = await manager.findOneBy(Invitation, {
+        tokenHash: hashToken(token),
+      });
+      if (!invitation) throw new NotFoundException('Invitation not found');
+
+      // The password is what turns a pending account into an active one.
+      await manager.update(User, invitation.userId, { passwordHash });
+    });
   }
 }
