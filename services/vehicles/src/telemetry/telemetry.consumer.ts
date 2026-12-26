@@ -14,6 +14,7 @@ import {
   jetstreamManager,
 } from '@nats-io/jetstream';
 import { NatsConnection, connect, nanos } from '@nats-io/transport-node';
+import { TelemetryService } from './telemetry.service';
 
 // Stream and consumer of docs/contracts/events.md.
 const STREAM = {
@@ -32,7 +33,10 @@ export class TelemetryConsumer
   private readonly logger = new Logger(TelemetryConsumer.name);
   private nc: NatsConnection;
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly telemetry: TelemetryService,
+  ) {}
 
   async onApplicationBootstrap(): Promise<void> {
     this.nc = await connect({
@@ -62,8 +66,14 @@ export class TelemetryConsumer
 
   private async read(messages: ConsumerMessages): Promise<void> {
     for await (const message of messages) {
-      this.logger.log(`${message.subject}: ${message.string()}`);
-      message.ack();
+      try {
+        await this.telemetry.save(message.string());
+        message.ack();
+      } catch (error) {
+        // For example the database is down: JetStream sends it again in 5 seconds.
+        this.logger.error('Telemetry not saved', error);
+        message.nak(5000);
+      }
     }
   }
 }
