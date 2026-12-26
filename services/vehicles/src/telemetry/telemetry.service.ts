@@ -6,6 +6,7 @@ import { Repository } from 'typeorm';
 import { Vehicle } from '../vehicles/vehicle.entity';
 import { TelemetryDto } from './dto/telemetry.dto';
 import { Measure } from './measure.entity';
+import { ODOMETER, SIGNAL_CHECKS } from './signals';
 
 @Injectable()
 export class TelemetryService {
@@ -23,6 +24,16 @@ export class TelemetryService {
     if (!telemetry) return this.discard('invalid format');
     const { vin, signals } = telemetry;
 
+    for (const [signal, value] of Object.entries(signals)) {
+      const isValid = SIGNAL_CHECKS.get(signal);
+      if (!isValid) {
+        // Only this signal is dropped, the others are still good.
+        this.discard(`${vin}, unknown signal ${signal}`);
+        delete signals[signal];
+      } else if (!isValid(value))
+        return this.discard(`${vin}, invalid value for ${signal}`);
+    }
+
     const vehicle = await this.vehicles.findOneBy({ vin });
     if (!vehicle) return this.discard(`${vin} is not registered`);
 
@@ -35,6 +46,16 @@ export class TelemetryService {
       const last = latest.get(signal);
       return !last || last.measuredAt < measuredAt;
     });
+
+    // The distance never goes down: a lower value means that the data is wrong.
+    const distance = newer.find(([signal]) => signal === ODOMETER)?.[1];
+    const lastDistance = latest.get(ODOMETER)?.value;
+    if (
+      distance !== undefined &&
+      lastDistance !== undefined &&
+      distance < lastDistance
+    )
+      return this.discard(`${vin}, distance lower than the last one`);
 
     await this.measures.save(
       newer.map(([signal, value]) => ({
