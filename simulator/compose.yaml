@@ -1,3 +1,9 @@
 # Compose service of simulator, included by the docker-compose.yml at the root.
-# Empty until the service is written.
-services: {}
+services:
+  simulator:
+    build: .
+    environment:
+      NATS_URL: nats://nats:4222
+    depends_on:
+      nats:
+        condition: service_healthy
