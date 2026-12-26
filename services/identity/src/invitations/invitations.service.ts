@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { GoneException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource, EntityManager, IsNull, MoreThan } from 'typeorm';
 import { hashPassword } from '../users/password';
 import { User } from '../users/user.entity';
 import { Invitation } from './invitation.entity';
@@ -43,6 +43,18 @@ export class InvitationsService {
         tokenHash: hashToken(token),
       });
       if (!invitation) throw new NotFoundException('Invitation not found');
+
+      // Checked and marked as used in one statement: with two requests at the
+      // same time only the first one sets the password.
+      const now = new Date();
+      const { affected } = await manager.update(
+        Invitation,
+        { id: invitation.id, acceptedAt: IsNull(), expiresAt: MoreThan(now) },
+        { acceptedAt: now },
+      );
+      if (!affected) {
+        throw new GoneException('Invitation expired or already used');
+      }
 
       // The password is what turns a pending account into an active one.
       await manager.update(User, invitation.userId, { passwordHash });

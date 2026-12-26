@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, Param, Post } from '@nestjs/common';
 import {
+  ApiGoneResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiTags,
@@ -17,6 +18,7 @@ export class InvitationsController {
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Account activated' })
   @ApiNotFoundResponse({ description: 'The invitation does not exist' })
+  @ApiGoneResponse({ description: 'The invitation is expired or already used' })
   accept(
     @Param('token') token: string,
     @Body() dto: AcceptInvitationDto,
