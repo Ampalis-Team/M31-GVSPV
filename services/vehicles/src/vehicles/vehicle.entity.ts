@@ -14,4 +14,8 @@ export class Vehicle {
 
   @Column('date')
   productionDate: string;
+
+  // Id of a dealer in identity, null until the vehicle is assigned.
+  @Column('uuid', { nullable: true })
+  dealerId: string | null;
 }

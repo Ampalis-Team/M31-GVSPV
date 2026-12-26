@@ -1,4 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
@@ -29,5 +33,12 @@ export class VehiclesService {
         throw new ConflictException('VIN already registered');
       throw error;
     }
+  }
+
+  async assignDealer(vin: string, dealerId: string): Promise<Vehicle> {
+    const vehicle = await this.vehicles.findOneBy({ vin });
+    if (!vehicle) throw new NotFoundException('Vehicle not found');
+    vehicle.dealerId = dealerId;
+    return this.vehicles.save(vehicle);
   }
 }
