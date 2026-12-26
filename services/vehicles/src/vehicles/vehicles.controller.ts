@@ -30,7 +30,15 @@ export class VehiclesController {
 
   @Put(':vin/dealer')
   @Roles('manufacturer_admin')
-  assignDealer(@Param('vin') vin: string, @Body() dto: AssignDealerDto) {
-    return this.vehicles.assignDealer(vin, dto.dealerId);
+  assignDealer(
+    @Param('vin') vin: string,
+    @Body() dto: AssignDealerDto,
+    @Req() request: Request,
+  ) {
+    return this.vehicles.assignDealer(
+      vin,
+      dto.dealerId,
+      request.headers.authorization!,
+    );
   }
 }
