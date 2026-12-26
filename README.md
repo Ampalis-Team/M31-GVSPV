@@ -21,6 +21,16 @@ PostgreSQL has one database per service, created at the first start by `infra/po
 
 Every command runs from the root, for example `docker compose up -d --build identity` or `docker compose logs -f identity`.
 
+### Addresses
+
+Nginx (`infra/nginx`) is the single entry point, on http://localhost:8080: it removes `/api/<service>` from the path and forwards the rest to the service, for example `POST http://localhost:8080/api/identity/auth/login`. The ports of the single services stay open for direct tests.
+
+| Service | Through Nginx | OpenAPI page | Direct port |
+| --- | --- | --- | --- |
+| `identity` | http://localhost:8080/api/identity/ | http://localhost:8080/api/identity/docs | 3001 |
+| `catalog` | http://localhost:8080/api/catalog/ | http://localhost:8080/api/catalog/docs | 3002 |
+| `vehicles` | http://localhost:8080/api/vehicles/ | http://localhost:8080/api/vehicles/docs | 3003 |
+
 ## Conventions
 
 - Code, names, comments and commit messages are in English; issues and documents are in Italian.
