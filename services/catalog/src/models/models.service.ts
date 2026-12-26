@@ -9,6 +9,7 @@ import { CreateModelDto } from './dto/create-model.dto';
 import { CreateVariantDto } from './dto/create-variant.dto';
 import { Model } from './model.entity';
 import { Variant } from './variant.entity';
+import { COMMON_SIGNALS } from './signals';
 
 @Injectable()
 export class ModelsService {
@@ -49,7 +50,7 @@ export class ModelsService {
       this.variants.merge(variant, {
         model: { id: modelId },
         // Every vehicle belongs to a trim, so each variant starts with a base one.
-        trims: [{ name: 'Base' }],
+        trims: [{ name: 'Base', signals: COMMON_SIGNALS }],
       }),
     );
   }
