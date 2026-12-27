@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { OwnersModule } from './owners/owners.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
 
 @Module({
@@ -23,6 +24,7 @@ import { VehiclesModule } from './vehicles/vehicles.module';
         secret: config.getOrThrow<string>('JWT_SECRET'),
       }),
     }),
+    OwnersModule,
     VehiclesModule,
   ],
   controllers: [],
