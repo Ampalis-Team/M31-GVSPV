@@ -1,10 +1,13 @@
 import {
   Injectable,
+  Logger,
   OnApplicationShutdown,
   OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  AckPolicy,
+  ConsumerMessages,
   JetStreamApiCodes,
   JetStreamApiError,
   JetStreamClient,
@@ -25,9 +28,14 @@ const EVENTS_STREAM = {
   storage: StorageType.File,
 };
 
+// Pause before an event that failed is delivered again.
+const RETRY_DELAY_MS = 5000;
+
 @Injectable()
 export class EventsService implements OnModuleInit, OnApplicationShutdown {
+  private readonly logger = new Logger(EventsService.name);
   private nc: NatsConnection;
+  private jsm: JetStreamManager;
   private js: JetStreamClient;
 
   constructor(private readonly config: ConfigService) {}
@@ -39,7 +47,8 @@ export class EventsService implements OnModuleInit, OnApplicationShutdown {
       // Keep trying if NATS restarts while identity is running.
       maxReconnectAttempts: -1,
     });
-    await this.ensureStream(await jetstreamManager(this.nc));
+    this.jsm = await jetstreamManager(this.nc);
+    await this.ensureStream();
     this.js = jetstream(this.nc);
   }
 
@@ -58,14 +67,61 @@ export class EventsService implements OnModuleInit, OnApplicationShutdown {
     );
   }
 
+  // The durable consumer remembers its position: events sent while identity is
+  // down arrive at the next start. Without an ack an event is delivered again,
+  // so the handler must accept the same event twice.
+  async consume<T>(
+    durable: string,
+    subject: string,
+    handler: (event: T) => Promise<void>,
+  ): Promise<void> {
+    await this.jsm.consumers.add(EVENTS_STREAM.name, {
+      durable_name: durable,
+      filter_subject: subject,
+      ack_policy: AckPolicy.Explicit,
+    });
+    const consumer = await this.js.consumers.get(EVENTS_STREAM.name, durable);
+    const messages = await consumer.consume();
+    // Not awaited: it goes on until the shutdown.
+    this.handleAll(messages, handler).catch((error) =>
+      this.logger.error(`Consumer ${durable} stopped: ${String(error)}`),
+    );
+  }
+
   async onApplicationShutdown(): Promise<void> {
     await this.nc?.drain();
   }
 
+  private async handleAll<T>(
+    messages: ConsumerMessages,
+    handler: (event: T) => Promise<void>,
+  ): Promise<void> {
+    for await (const message of messages) {
+      let event: T;
+      try {
+        event = message.json<T>();
+      } catch {
+        // Not JSON: it would fail every time, so it is not delivered again.
+        this.logger.error(`Discarded an invalid event on ${message.subject}`);
+        message.term();
+        continue;
+      }
+      try {
+        await handler(event);
+        message.ack();
+      } catch (error) {
+        this.logger.error(
+          `Event on ${message.subject} failed: ${String(error)}`,
+        );
+        message.nak(RETRY_DELAY_MS);
+      }
+    }
+  }
+
   // Whoever publishes or consumes creates the stream if it is missing.
-  private async ensureStream(jsm: JetStreamManager): Promise<void> {
+  private async ensureStream(): Promise<void> {
     try {
-      await jsm.streams.info(EVENTS_STREAM.name);
+      await this.jsm.streams.info(EVENTS_STREAM.name);
       return;
     } catch (error) {
       const missing =
@@ -74,10 +130,10 @@ export class EventsService implements OnModuleInit, OnApplicationShutdown {
       if (!missing) throw error;
     }
     try {
-      await jsm.streams.add(EVENTS_STREAM);
+      await this.jsm.streams.add(EVENTS_STREAM);
     } catch (error) {
       // Another service may have created it in the meantime: then it exists now.
-      await jsm.streams.info(EVENTS_STREAM.name).catch(() => {
+      await this.jsm.streams.info(EVENTS_STREAM.name).catch(() => {
         throw error;
       });
     }
