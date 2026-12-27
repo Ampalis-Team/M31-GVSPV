@@ -22,7 +22,9 @@ const getStatus = (measure?: Measure): SignalStatus => {
 // Only the answer is converted: the database keeps the value as received.
 const convert = (signal: string, value: number | boolean) => {
   const display = SIGNAL_UNITS.get(signal);
-  return display && typeof value === 'number' ? value / display.divisor : value;
+  if (!display || typeof value !== 'number') return value;
+  // Two decimals: 150.2 / 100 would give 1.5019999999999998.
+  return Math.round((value / display.divisor) * 100) / 100;
 };
 
 @Injectable()
