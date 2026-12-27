@@ -6,9 +6,10 @@ import { VehiclesController } from './vehicles.controller';
 import { VehiclesService } from './vehicles.service';
 import { CatalogService } from './catalog.service';
 import { IdentityService } from './identity.service';
+import { EventsModule } from '../events/events.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Vehicle, Owner])],
+  imports: [TypeOrmModule.forFeature([Vehicle, Owner]), EventsModule],
   controllers: [VehiclesController],
   providers: [VehiclesService, CatalogService, IdentityService],
 })
