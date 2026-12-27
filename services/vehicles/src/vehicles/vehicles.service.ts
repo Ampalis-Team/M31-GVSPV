@@ -59,18 +59,18 @@ export class VehiclesService {
       where: { owner: { email } },
       order: { soldAt: 'DESC' },
     });
-    return Promise.all(
-      vehicles.map(async ({ id, vin, trimId }) => {
-        const trim = await this.catalog.getTrim(trimId, authorization);
-        return {
-          id,
-          vin: maskVin(vin),
-          model: trim.variant.model.name,
-          variant: trim.variant.name,
-          trim: trim.name,
-        };
-      }),
-    );
+    const result: OwnedVehicleDto[] = [];
+    for (const vehicle of vehicles) {
+      const trim = await this.catalog.getTrim(vehicle.trimId, authorization);
+      result.push({
+        id: vehicle.id,
+        vin: maskVin(vehicle.vin),
+        model: trim.variant.model.name,
+        variant: trim.variant.name,
+        trim: trim.name,
+      });
+    }
+    return result;
   }
 
   async assignDealer(
