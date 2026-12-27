@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -7,6 +7,8 @@ import { Vehicle } from '../vehicles/vehicle.entity';
 import { TelemetryDto } from './dto/telemetry.dto';
 import { Measure } from './measure.entity';
 import { ODOMETER, SIGNAL_CHECKS } from './signals';
+import { CatalogService } from '../vehicles/catalog.service';
+import { SignalDto } from './dto/signal.dto';
 
 @Injectable()
 export class TelemetryService {
@@ -15,6 +17,7 @@ export class TelemetryService {
   constructor(
     @InjectRepository(Vehicle) private readonly vehicles: Repository<Vehicle>,
     @InjectRepository(Measure) private readonly measures: Repository<Measure>,
+    private readonly catalog: CatalogService,
   ) {}
 
   // Nobody waits for an answer: what is wrong is discarded with its reason in
@@ -65,6 +68,32 @@ export class TelemetryService {
         measuredAt,
       })),
     );
+  }
+
+  async findLatest(
+    id: string,
+    email: string,
+    authorization: string,
+  ): Promise<SignalDto[]> {
+    // The vehicle of someone else is "not found" too, so nobody learns that it
+    // exists.
+    const vehicle = await this.vehicles.findOneBy({ id, owner: { email } });
+    if (!vehicle) throw new NotFoundException('Vehicle not found');
+    const trim = await this.catalog.getTrim(vehicle.trimId, authorization);
+    const measures = await this.measures.findBy({ vehicleId: id });
+
+    // The profile decides what is shown: a saved signal outside it stays hidden,
+    // a signal without a measure is shown as null, never as zero.
+    const result: SignalDto[] = [];
+    for (const signal of trim.signals) {
+      const measure = measures.find((m) => m.signal === signal);
+      result.push({
+        signal,
+        value: measure?.value ?? null,
+        measuredAt: measure?.measuredAt ?? null,
+      });
+    }
+    return result;
   }
 
   private async parse(text: string): Promise<TelemetryDto | null> {
