@@ -49,8 +49,14 @@ export class VehiclesService {
     const vehicle = await this.vehicles.findOneBy({ vin });
     if (!vehicle) throw new NotFoundException('Vehicle not found');
     await this.identity.checkDealer(dealerId, authorization);
-    vehicle.dealerId = dealerId;
-    return this.vehicles.save(vehicle);
+    // A sold vehicle stays with the dealer that sold it. The condition is in the
+    // update because a sale can arrive while identity is answering.
+    const { affected } = await this.vehicles.update(
+      { id: vehicle.id, ownerId: IsNull() },
+      { dealerId },
+    );
+    if (!affected) throw new ConflictException('Vehicle already sold');
+    return Object.assign(vehicle, { dealerId });
   }
 
   async sell(vin: string, ownerId: string, dealerId: string): Promise<Vehicle> {
