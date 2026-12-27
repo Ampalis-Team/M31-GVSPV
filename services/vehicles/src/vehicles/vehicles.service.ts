@@ -9,6 +9,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, QueryFailedError, Repository } from 'typeorm';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
+import { OwnedVehicleDto } from './dto/owned-vehicle.dto';
 import { Vehicle } from './vehicle.entity';
 import { Owner } from '../owners/owner.entity';
 import { CatalogService } from './catalog.service';
@@ -17,6 +18,10 @@ import { EventsService } from '../events/events.service';
 
 // PostgreSQL error code for a duplicate value in a unique column.
 const UNIQUE_VIOLATION = '23505';
+
+// AMPGVSPV000000001 becomes *************0001.
+const maskVin = (vin: string): string =>
+  vin.slice(-4).padStart(vin.length, '*');
 
 @Injectable()
 export class VehiclesService {
@@ -42,6 +47,16 @@ export class VehiclesService {
         throw new ConflictException('VIN already registered');
       throw error;
     }
+  }
+
+  // The same person can be a customer of several dealers: the email finds the
+  // vehicles bought from each of them.
+  async findOwned(email: string): Promise<OwnedVehicleDto[]> {
+    const vehicles = await this.vehicles.find({
+      where: { owner: { email } },
+      order: { soldAt: 'DESC' },
+    });
+    return vehicles.map(({ id, vin }) => ({ id, vin: maskVin(vin) }));
   }
 
   async assignDealer(

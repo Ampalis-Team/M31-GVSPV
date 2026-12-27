@@ -3,6 +3,7 @@ import {
   Controller,
   Param,
   Post,
+  Get,
   Put,
   Req,
   UseGuards,
@@ -28,6 +29,12 @@ export class VehiclesController {
   create(@Body() dto: CreateVehicleDto, @Req() request: Request) {
     // The guard has already refused the requests without this header.
     return this.vehicles.create(dto, request.headers.authorization!);
+  }
+
+  @Get()
+  @Roles('owner')
+  findOwned(@CurrentUser() user: TokenUser) {
+    return this.vehicles.findOwned(user.email);
   }
 
   @Put(':vin/dealer')
