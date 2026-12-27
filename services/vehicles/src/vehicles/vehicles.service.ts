@@ -1,12 +1,15 @@
 import {
+  BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { IsNull, QueryFailedError, Repository } from 'typeorm';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { Vehicle } from './vehicle.entity';
+import { Owner } from '../owners/owner.entity';
 import { CatalogService } from './catalog.service';
 import { IdentityService } from './identity.service';
 
@@ -17,6 +20,7 @@ const UNIQUE_VIOLATION = '23505';
 export class VehiclesService {
   constructor(
     @InjectRepository(Vehicle) private readonly vehicles: Repository<Vehicle>,
+    @InjectRepository(Owner) private readonly owners: Repository<Owner>,
     private readonly catalog: CatalogService,
     private readonly identity: IdentityService,
   ) {}
@@ -47,5 +51,25 @@ export class VehiclesService {
     await this.identity.checkDealer(dealerId, authorization);
     vehicle.dealerId = dealerId;
     return this.vehicles.save(vehicle);
+  }
+
+  async sell(vin: string, ownerId: string, dealerId: string): Promise<Vehicle> {
+    const vehicle = await this.vehicles.findOneBy({ vin });
+    if (!vehicle) throw new NotFoundException('Vehicle not found');
+    if (vehicle.dealerId !== dealerId)
+      throw new ForbiddenException('Vehicle not assigned to your dealer');
+    const owner = await this.owners.findOneBy({ id: ownerId, dealerId });
+    if (!owner)
+      throw new BadRequestException(['ownerId is not an owner of your dealer']);
+
+    const sale = { ownerId, soldAt: new Date() };
+    // The conditions are checked again while writing: of two sales that arrive
+    // together, only the first one finds the vehicle still unsold.
+    const { affected } = await this.vehicles.update(
+      { id: vehicle.id, dealerId, ownerId: IsNull() },
+      sale,
+    );
+    if (!affected) throw new ConflictException('Vehicle already sold');
+    return Object.assign(vehicle, sale);
   }
 }

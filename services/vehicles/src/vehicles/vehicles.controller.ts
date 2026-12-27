@@ -11,9 +11,11 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { AssignDealerDto } from './dto/assign-dealer.dto';
+import { SellVehicleDto } from './dto/sell-vehicle.dto';
 import { VehiclesService } from './vehicles.service';
 import { JwtGuard } from '../auth/jwt.guard';
 import { Roles } from '../auth/roles.decorator';
+import { CurrentUser, type TokenUser } from '../auth/user.decorator';
 
 @ApiBearerAuth()
 @UseGuards(JwtGuard)
@@ -40,5 +42,16 @@ export class VehiclesController {
       dto.dealerId,
       request.headers.authorization!,
     );
+  }
+
+  @Post(':vin/sale')
+  @Roles('dealer_admin')
+  sell(
+    @Param('vin') vin: string,
+    @Body() dto: SellVehicleDto,
+    @CurrentUser() user: TokenUser,
+  ) {
+    // The token of a dealer_admin always has its organizationId.
+    return this.vehicles.sell(vin, dto.ownerId, user.organizationId!);
   }
 }
