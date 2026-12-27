@@ -51,12 +51,26 @@ export class VehiclesService {
 
   // The same person can be a customer of several dealers: the email finds the
   // vehicles bought from each of them.
-  async findOwned(email: string): Promise<OwnedVehicleDto[]> {
+  async findOwned(
+    email: string,
+    authorization: string,
+  ): Promise<OwnedVehicleDto[]> {
     const vehicles = await this.vehicles.find({
       where: { owner: { email } },
       order: { soldAt: 'DESC' },
     });
-    return vehicles.map(({ id, vin }) => ({ id, vin: maskVin(vin) }));
+    return Promise.all(
+      vehicles.map(async ({ id, vin, trimId }) => {
+        const trim = await this.catalog.getTrim(trimId, authorization);
+        return {
+          id,
+          vin: maskVin(vin),
+          model: trim.variant.model.name,
+          variant: trim.variant.name,
+          trim: trim.name,
+        };
+      }),
+    );
   }
 
   async assignDealer(

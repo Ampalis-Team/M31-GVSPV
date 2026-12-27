@@ -33,8 +33,8 @@ export class VehiclesController {
 
   @Get()
   @Roles('owner')
-  findOwned(@CurrentUser() user: TokenUser) {
-    return this.vehicles.findOwned(user.email);
+  findOwned(@CurrentUser() user: TokenUser, @Req() request: Request) {
+    return this.vehicles.findOwned(user.email, request.headers.authorization!);
   }
 
   @Put(':vin/dealer')
