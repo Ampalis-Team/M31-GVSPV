@@ -50,6 +50,14 @@ export class OwnersService implements OnApplicationBootstrap {
       });
       const invitation = await this.invitations.create(manager, owner);
 
+      // Published before the commit: if it fails nothing is saved and
+      // vehicle.sold is delivered again.
+      await this.events.publish('owner.invited', {
+        vin: event.vin,
+        email,
+        invitationUrl: invitation.url,
+        expiresAt: invitation.expiresAt.toISOString(),
+      });
       return invitation;
     });
 
