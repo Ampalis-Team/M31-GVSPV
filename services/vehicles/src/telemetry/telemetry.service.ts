@@ -6,7 +6,7 @@ import { Repository } from 'typeorm';
 import { Vehicle } from '../vehicles/vehicle.entity';
 import { TelemetryDto } from './dto/telemetry.dto';
 import { Measure } from './measure.entity';
-import { ODOMETER, SIGNAL_CHECKS } from './signals';
+import { ODOMETER, SIGNAL_CHECKS, SIGNAL_UNITS } from './signals';
 import { CatalogService } from '../vehicles/catalog.service';
 import { SignalDto, SignalStatus } from './dto/signal.dto';
 
@@ -17,6 +17,12 @@ const getStatus = (measure?: Measure): SignalStatus => {
   if (!measure) return 'unavailable';
   const age = Date.now() - measure.measuredAt.getTime();
   return age > MAX_AGE_MS ? 'outdated' : 'updated';
+};
+
+// Only the answer is converted: the database keeps the value as received.
+const convert = (signal: string, value: number | boolean) => {
+  const display = SIGNAL_UNITS.get(signal);
+  return display && typeof value === 'number' ? value / display.divisor : value;
 };
 
 @Injectable()
@@ -98,7 +104,8 @@ export class TelemetryService {
       const measure = measures.find((m) => m.signal === signal);
       result.push({
         signal,
-        value: measure?.value ?? null,
+        value: measure ? convert(signal, measure.value) : null,
+        unit: SIGNAL_UNITS.get(signal)?.unit ?? null,
         measuredAt: measure?.measuredAt ?? null,
         status: getStatus(measure),
       });

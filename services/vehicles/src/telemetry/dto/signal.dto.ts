@@ -5,6 +5,8 @@ export class SignalDto {
   signal: string;
   // Null when the vehicle has never sent this signal.
   value: number | boolean | null;
+  // Null for the signals that are true or false.
+  unit: string | null;
   measuredAt: Date | null;
   status: SignalStatus;
 }
