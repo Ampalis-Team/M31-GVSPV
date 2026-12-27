@@ -6,6 +6,7 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/vehicles
       NATS_URL: nats://nats:4222
+      CATALOG_URL: http://catalog:3000
       JWT_SECRET: ${JWT_SECRET}
     ports:
       - "3003:3000"

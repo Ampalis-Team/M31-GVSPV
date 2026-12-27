@@ -113,6 +113,7 @@ Each Nest.js service reads `PORT` (3000), `DATABASE_URL` and `JWT_SECRET`; the s
 | `404` | Resource not found |
 | `409` | Conflict with the current state, for example a VIN or an email already registered |
 | `410` | Invitation expired or already used |
+| `502` | Another service does not answer, or answers with an unexpected error |
 
 ### Addresses
 
