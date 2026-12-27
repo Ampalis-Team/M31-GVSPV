@@ -4,7 +4,7 @@ import { IsEmail, IsNotEmpty, IsPhoneNumber, IsString } from 'class-validator';
 // A value that is not a string is left as it is: the checks below refuse it.
 const trim = ({ value }: TransformFnParams): unknown =>
   typeof value === 'string' ? value.trim() : value;
-const trimAndLowercase = ({ value }: TransformFnParams): unknown =>
+export const trimAndLowercase = ({ value }: TransformFnParams): unknown =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
 
 export class CreateOwnerDto {

@@ -27,4 +27,9 @@ export class OwnersService {
       throw error;
     }
   }
+
+  // Only the owners of this dealer: another one may have the same customer.
+  findByEmail(email: string, dealerId: string): Promise<Owner[]> {
+    return this.owners.findBy({ email, dealerId });
+  }
 }

@@ -1,6 +1,7 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { CreateOwnerDto } from './dto/create-owner.dto';
+import { FindOwnersDto } from './dto/find-owners.dto';
 import { OwnersService } from './owners.service';
 import { JwtGuard } from '../auth/jwt.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -17,5 +18,10 @@ export class OwnersController {
   create(@Body() dto: CreateOwnerDto, @CurrentUser() user: TokenUser) {
     // The token of a dealer_admin always has its organizationId.
     return this.owners.create(dto, user.organizationId!);
+  }
+
+  @Get()
+  find(@Query() query: FindOwnersDto, @CurrentUser() user: TokenUser) {
+    return this.owners.findByEmail(query.email, user.organizationId!);
   }
 }
