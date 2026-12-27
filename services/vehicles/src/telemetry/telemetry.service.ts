@@ -8,7 +8,16 @@ import { TelemetryDto } from './dto/telemetry.dto';
 import { Measure } from './measure.entity';
 import { ODOMETER, SIGNAL_CHECKS } from './signals';
 import { CatalogService } from '../vehicles/catalog.service';
-import { SignalDto } from './dto/signal.dto';
+import { SignalDto, SignalStatus } from './dto/signal.dto';
+
+// docs/contracts/events.md: telemetry older than 7 days is not updated.
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+const getStatus = (measure?: Measure): SignalStatus => {
+  if (!measure) return 'unavailable';
+  const age = Date.now() - measure.measuredAt.getTime();
+  return age > MAX_AGE_MS ? 'outdated' : 'updated';
+};
 
 @Injectable()
 export class TelemetryService {
@@ -91,6 +100,7 @@ export class TelemetryService {
         signal,
         value: measure?.value ?? null,
         measuredAt: measure?.measuredAt ?? null,
+        status: getStatus(measure),
       });
     }
     return result;
