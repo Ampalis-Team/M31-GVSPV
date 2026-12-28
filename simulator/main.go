@@ -16,8 +16,12 @@ func main() {
 	if url == "" {
 		log.Fatal("NATS_URL is not set")
 	}
+	cfg, err := loadConfig("config.json")
+	if err != nil {
+		log.Fatalf("read config.json: %v", err)
+	}
 
-	// Keep trying if NATS restarts while the simulator is running
+	// Keep trying if NATS restarts while the simulator is running.
 	nc, err := nats.Connect(url, nats.Name("simulator"), nats.MaxReconnects(-1))
 	if err != nil {
 		log.Fatalf("connect to NATS: %v", err)
@@ -27,6 +31,8 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	log.Printf("read %d vehicles from config.json", len(cfg.Vehicles))
 	<-ctx.Done()
 	log.Print("shutting down")
 }

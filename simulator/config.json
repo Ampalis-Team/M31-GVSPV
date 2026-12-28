@@ -1,0 +1,47 @@
+{
+  "intervalSeconds": 10,
+  "startedAt": "2026-12-28T00:00:00Z",
+  "vehicles": [
+    { "vin": "AMPGVSPV000000001", "profile": "hybrid", "initialDistance": 29350000 },
+    { "vin": "AMPGVSPV000000002", "profile": "electric", "initialDistance": 8120000 }
+  ],
+  "profiles": {
+    "hybrid": {
+      "Vehicle.Speed": { "min": 0, "max": 60, "periodSeconds": 120 },
+      "Vehicle.Powertrain.Range": { "min": 420000, "max": 780000, "periodSeconds": 7200 },
+      "Vehicle.Exterior.AirTemperature": { "min": 2, "max": 11, "periodSeconds": 86400 },
+      "Vehicle.Powertrain.TractionBattery.StateOfCharge.Displayed": { "min": 25, "max": 80, "periodSeconds": 3600 },
+      "Vehicle.Powertrain.TractionBattery.Charging.IsCharging": { "value": false },
+      "Vehicle.Powertrain.TractionBattery.StateOfHealth": { "value": 97 },
+      "Vehicle.Powertrain.TractionBattery.NetCapacity": { "value": 12.4 },
+      "Vehicle.Powertrain.FuelSystem.RelativeLevel": { "min": 35, "max": 90, "periodSeconds": 7200 },
+      "Vehicle.Powertrain.FuelSystem.AverageConsumption": { "value": 4.8 },
+      "Vehicle.Powertrain.CombustionEngine.EngineCoolant.Temperature": { "min": 84, "max": 96, "periodSeconds": 600 },
+      "Vehicle.Chassis.Axle.Row1.Wheel.Left.Tire.Pressure": { "value": 240 },
+      "Vehicle.Chassis.Axle.Row1.Wheel.Left.Tire.IsPressureLow": { "value": false },
+      "Vehicle.Chassis.Axle.Row1.Wheel.Right.Tire.Pressure": { "value": 240 },
+      "Vehicle.Chassis.Axle.Row1.Wheel.Right.Tire.IsPressureLow": { "value": false },
+      "Vehicle.Chassis.Axle.Row2.Wheel.Left.Tire.Pressure": { "value": 240 },
+      "Vehicle.Chassis.Axle.Row2.Wheel.Left.Tire.IsPressureLow": { "value": false },
+      "Vehicle.Chassis.Axle.Row2.Wheel.Right.Tire.Pressure": { "value": 240 },
+      "Vehicle.Chassis.Axle.Row2.Wheel.Right.Tire.IsPressureLow": { "value": false }
+    },
+    "electric": {
+      "Vehicle.Speed": { "min": 0, "max": 50, "periodSeconds": 90 },
+      "Vehicle.Powertrain.Range": { "min": 110000, "max": 360000, "periodSeconds": 7200 },
+      "Vehicle.Exterior.AirTemperature": { "min": 2, "max": 11, "periodSeconds": 86400 },
+      "Vehicle.Powertrain.TractionBattery.StateOfCharge.Displayed": { "min": 28, "max": 90, "periodSeconds": 7200 },
+      "Vehicle.Powertrain.TractionBattery.Charging.IsCharging": { "value": false },
+      "Vehicle.Powertrain.TractionBattery.StateOfHealth": { "value": 99 },
+      "Vehicle.Powertrain.TractionBattery.NetCapacity": { "value": 58 },
+      "Vehicle.Chassis.Axle.Row1.Wheel.Left.Tire.Pressure": { "value": 250 },
+      "Vehicle.Chassis.Axle.Row1.Wheel.Left.Tire.IsPressureLow": { "value": false },
+      "Vehicle.Chassis.Axle.Row1.Wheel.Right.Tire.Pressure": { "value": 250 },
+      "Vehicle.Chassis.Axle.Row1.Wheel.Right.Tire.IsPressureLow": { "value": false },
+      "Vehicle.Chassis.Axle.Row2.Wheel.Left.Tire.Pressure": { "value": 250 },
+      "Vehicle.Chassis.Axle.Row2.Wheel.Left.Tire.IsPressureLow": { "value": false },
+      "Vehicle.Chassis.Axle.Row2.Wheel.Right.Tire.Pressure": { "value": 180 },
+      "Vehicle.Chassis.Axle.Row2.Wheel.Right.Tire.IsPressureLow": { "value": true }
+    }
+  }
+}

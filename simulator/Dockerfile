@@ -7,5 +7,6 @@ RUN CGO_ENABLED=0 go build -o /simulator .
 
 FROM scratch
 COPY --from=build /simulator /simulator
+COPY config.json /config.json
 USER 65534
 ENTRYPOINT ["/simulator"]
