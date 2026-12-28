@@ -1,6 +1,6 @@
 # Demo of the PoC
 
-Each script sends the requests of one flow through the gateway, in order, and stops if an answer is not the expected one. Before each request it waits for Enter, so there is time to explain it; with `--no-pause` it runs to the end.
+Each script sends the requests of one flow through the gateway, in order, and stops if an answer is not the expected one. Before each request it waits for Enter, so there is time to explain it; with `--no-pause` it runs to the end. Flow 2 continues on the data of flow 1.
 
 ## Before starting
 
@@ -26,11 +26,36 @@ node docs/demo/flow-1.mjs
 | 8. The same VIN again | Refused with `409` |
 | 9. Assignment | `vehicles` asks `identity` whether the dealer exists; the answer now has the `dealerId` |
 
-The vehicle is the hybrid of the simulator, so from step 7 on `vehicles` saves its telemetry. The log of `vehicles` keeps saying that `AMPGVSPV000000002` is not registered: it is the other simulated vehicle, which this flow does not use.
+The vehicle is the hybrid of the simulator, so from step 7 on `vehicles` saves its telemetry. The log of `vehicles` keeps saying that `AMPGVSPV000000002` is not registered: it is the other simulated vehicle, which the demo does not use.
+
+## Flow 2: sale and owner access
+
+The simulator sends the data that the owner sees at the end. It starts with the other services; to check it, `docker compose logs simulator` shows `publishing 2 vehicles every 10 seconds`. If it is not running, start it with `docker compose up -d --build simulator`.
+
+Run it after flow 1:
+
+```sh
+node docs/demo/flow-2.mjs
+```
+
+The script reads the links of the two invitations from the log of `identity`, where the PoC writes them in place of the emails. Do not rebuild or recreate `identity` between the two flows: its log would be lost, and the first link with it.
+
+| Step | What to show |
+| --- | --- |
+| 1. The dealer admin accepts the invitation | It needs no token: the link is the proof, and it works only once |
+| 2. Login of the dealer admin | The token now carries the dealer, so the next requests are limited to it |
+| 3. Owner | Registered by the dealer, with the contacts |
+| 4. Sale | `vehicles` publishes `vehicle.sold`; `identity` receives it and creates the account of the owner with an invitation |
+| 5. The same sale again | Refused with `409` |
+| 6. The owner accepts the invitation | The account was created by the event, not by a request |
+| 7. Login of the owner | The same endpoint as the other users |
+| 8. Vehicles of the owner | Only the ones of its email, with the VIN partly hidden and the names read from `catalog` |
+| 9. Data of the vehicle | Only the signals of the trim chosen in flow 1, in km and bar, each with its date. The first data can take 10 seconds: the script waits for it |
+| 10. The dealer admin asks for the vehicles of an owner | Refused with `403` |
 
 ## Start again
 
-The flow runs once on the same data, because a VIN and an email can be registered only once. To repeat it, delete the data and start again:
+Each flow runs once on the same data, because a VIN and an email can be registered only once. To repeat the demo, delete the data and start again:
 
 ```sh
 docker compose down -v
