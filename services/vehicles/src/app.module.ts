@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OwnersModule } from './owners/owners.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
+import { TelemetryModule } from './telemetry/telemetry.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { VehiclesModule } from './vehicles/vehicles.module';
     }),
     OwnersModule,
     VehiclesModule,
+    TelemetryModule,
   ],
   controllers: [],
   providers: [],
