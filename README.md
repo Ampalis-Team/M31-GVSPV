@@ -33,9 +33,10 @@ Nginx (`infra/nginx`) is the single entry point, on http://localhost:8080: it re
 
 ## Conventions
 
-- Code, names, comments and commit messages are in English; issues and documents are in Italian.
+- Code, names, comments, commit messages and pull requests are in English; issues, reviews and documents are in Italian.
 - Commit messages follow Conventional Commits: `type(scope): description`, with the issue on the last line (`Refs #N`).
 - Every change starts from an updated `main` on a `type/name-N` branch and returns to `main` through a pull request approved by two reviewers.
+- The title of a pull request is the message of its main commit, without the issue. The description has `Closes #N`, a `Summary` of what changes and `How to test` it, as proposed by the template.
 
 ## PoC structure
 
