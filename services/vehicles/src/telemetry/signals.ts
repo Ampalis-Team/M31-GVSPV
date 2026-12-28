@@ -31,3 +31,24 @@ export const SIGNAL_CHECKS = new Map<string, (value: unknown) => boolean>([
   ...TIRES.map((tire) => [`${tire}.Pressure`, isNumber] as const),
   ...TIRES.map((tire) => [`${tire}.IsPressureLow`, isBoolean] as const),
 ]);
+
+// How the owner reads each number: the raw value is divided by the divisor. The
+// signals that are true or false have no unit, so they are not here.
+export const SIGNAL_UNITS = new Map([
+  [ODOMETER, { unit: 'km', divisor: 1000 }],
+  ['Vehicle.Speed', { unit: 'km/h', divisor: 1 }],
+  ['Vehicle.Powertrain.Range', { unit: 'km', divisor: 1000 }],
+  ['Vehicle.Exterior.AirTemperature', { unit: '°C', divisor: 1 }],
+  [`${BATTERY}.StateOfCharge.Displayed`, { unit: '%', divisor: 1 }],
+  [`${BATTERY}.StateOfHealth`, { unit: '%', divisor: 1 }],
+  [`${BATTERY}.NetCapacity`, { unit: 'kWh', divisor: 1 }],
+  [`${FUEL}.RelativeLevel`, { unit: '%', divisor: 1 }],
+  [`${FUEL}.AverageConsumption`, { unit: 'l/100km', divisor: 1 }],
+  [
+    'Vehicle.Powertrain.CombustionEngine.EngineCoolant.Temperature',
+    { unit: '°C', divisor: 1 },
+  ],
+  ...TIRES.map(
+    (tire) => [`${tire}.Pressure`, { unit: 'bar', divisor: 100 }] as const,
+  ),
+]);

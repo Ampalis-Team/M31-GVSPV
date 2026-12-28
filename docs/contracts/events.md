@@ -101,8 +101,8 @@ older than 7 days.
 `signals` is a map from VSS path to its raw measured value. Only the keys
 applicable to the vehicle's trim profile (H1–H3 for hybrids, E1–E3 for
 electrics) are present: not every vehicle sends every signal. Values are raw
-(e.g. metres, kPa); conversion to display units (km, bar) happens only on
-screen, never in this payload. Example:
+(e.g. metres, kPa); conversion to display units (km, bar) happens only in the
+answer of `vehicles` to the owner, never in this payload. Example:
 
 ```json
 {

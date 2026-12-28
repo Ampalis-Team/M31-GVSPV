@@ -12,5 +12,6 @@ import { EventsModule } from '../events/events.module';
   imports: [TypeOrmModule.forFeature([Vehicle, Owner]), EventsModule],
   controllers: [VehiclesController],
   providers: [VehiclesService, CatalogService, IdentityService],
+  exports: [CatalogService],
 })
 export class VehiclesModule {}

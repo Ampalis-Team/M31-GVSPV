@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 // The fields of GET /trims/{id} that vehicles uses.
 export interface Trim {
   name: string;
+  signals: string[];
   variant: { name: string; model: { name: string } };
 }
 
