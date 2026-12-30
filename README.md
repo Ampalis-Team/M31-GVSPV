@@ -63,9 +63,9 @@ Nginx (`infra/nginx`) is the single entry point: `/api/<service>/` goes to that 
 
 | Subject | Published by | Consumed by |
 | --- | --- | --- |
-| `dealer.invited` | `identity` | `notifications` |
-| `vehicle.sold` | `vehicles` | `identity`, which creates the owner account |
-| `owner.invited` | `identity` | `notifications` |
+| `dealer.invited` | `identity` | nobody in the PoC: `identity` writes the link in its log |
+| `vehicle.sold` | `vehicles` | `identity`, which creates the owner account, and `notifications`, which keeps the owner of each vehicle |
+| `owner.invited` | `identity` | nobody in the PoC: `identity` writes the link in its log |
 | `appointment.confirmed`, `appointment.completed` | `appointments` | `notifications` |
 | `campaign.activated` | `recalls` | `notifications` |
 | `telemetry.<vin>` | `simulator` | `vehicles` |
