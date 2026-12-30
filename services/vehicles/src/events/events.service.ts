@@ -10,10 +10,18 @@ import {
 import { NatsConnection, connect } from '@nats-io/transport-node';
 import { randomUUID } from 'node:crypto';
 
-// Stream of docs/contracts/events.md, the same that identity uses.
+// Stream of docs/contracts/events.md. Every service has the whole list, also the
+// subjects it does not use.
 const STREAM = {
   name: 'EVENTS',
-  subjects: ['dealer.invited', 'owner.invited', 'vehicle.sold'],
+  subjects: [
+    'dealer.invited',
+    'owner.invited',
+    'vehicle.sold',
+    'appointment.confirmed',
+    'appointment.completed',
+    'campaign.activated',
+  ],
   retention: RetentionPolicy.Limits,
   storage: StorageType.File,
 };
@@ -33,8 +41,12 @@ export class EventsService implements OnModuleInit, OnModuleDestroy {
       maxReconnectAttempts: -1,
     });
     const jsm = await jetstreamManager(this.nc);
-    // Whoever publishes or consumes creates the stream if it is missing.
-    await jsm.streams.info(STREAM.name).catch(() => jsm.streams.add(STREAM));
+    // Creates the stream, or brings an older one to the same subjects.
+    await jsm.streams
+      .add(STREAM)
+      .catch(() =>
+        jsm.streams.update(STREAM.name, { subjects: STREAM.subjects }),
+      );
     this.js = jetstream(this.nc);
   }
 
