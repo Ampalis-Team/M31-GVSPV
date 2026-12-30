@@ -1,0 +1,121 @@
+# Static analysis of the code at every pull request: lint, format, types and
+# build of each service, vet, format and build of the simulator. The PoC has no
+# tests. Only "Static analysis result" is required by the ruleset of main.
+name: Static analysis
+
+on:
+  # Without a filter on the paths: a required check that does not start stays
+  # pending and blocks the merge.
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push makes the previous run useless.
+concurrency:
+  group: static-analysis-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # A new service is checked as soon as its package.json exists, without
+  # changing this file.
+  find-services:
+    name: Find the services
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      services: ${{ steps.find.outputs.services }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: find
+        working-directory: services
+        run: |
+          services=$(printf '%s\n' ./*/package.json | cut -d/ -f2 | jq -Rsc 'split("\n")[:-1]')
+          echo "$services"
+          echo "services=$services" >> "$GITHUB_OUTPUT"
+
+  service:
+    name: Service ${{ matrix.service }}
+    needs: find-services
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      # An error in a service does not hide the ones of the others.
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.find-services.outputs.services) }}
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: services/${{ matrix.service }}/package-lock.json
+      - name: Install
+        id: install
+        run: npm ci
+      # Each check runs even if the previous one failed, so one run shows them all.
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        # Without --deny-warnings oxlint reports the warnings but does not fail.
+        run: npm run lint -- --deny-warnings
+      - name: Format
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx prettier --check "src/**/*.ts"
+      - name: Types
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx tsc --noEmit
+      - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
+
+  simulator:
+    name: Simulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: simulator
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: simulator/go.mod
+          cache-dependency-path: simulator/go.sum
+      - name: Format
+        run: |
+          # gofmt lists the files to format but always ends without an error.
+          files=$(gofmt -l .)
+          if [ -n "$files" ]; then
+            echo "Run gofmt -w on: $files"
+            exit 1
+          fi
+      - name: Vet
+        if: ${{ !cancelled() }}
+        run: go vet ./...
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: go build -o /dev/null .
+
+  # The only check to make required: its name does not change with the services.
+  result:
+    name: Static analysis result
+    if: always()
+    needs: [find-services, service, simulator]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [ "$RESULTS" = "success success success" ]
