@@ -9,10 +9,25 @@ streams, consumers and the payload of every event.
 
 | Stream      | Subjects           | Retention            | Storage       | Notes            |
 |-------------|---------------------|-----------------------|----------------|------------------|
-| `EVENTS`    | `dealer.invited`, `owner.invited`, `vehicle.sold` | limits | storage: file | business events |
+| `EVENTS`    | `dealer.invited`, `owner.invited`, `vehicle.sold`, `appointment.confirmed`, `appointment.completed`, `campaign.activated` | limits | storage: file | business events |
 | `TELEMETRY` | `telemetry.>`  | limits, max_age: 1h | storage: file | vehicle signals  |
 
 Whoever publishes or consumes creates the stream at startup if it is missing.
+
+Every service that uses `EVENTS` has the whole list of subjects in its code, also
+the ones it does not use. At startup it creates the stream, or brings an older
+one to the same list:
+
+```ts
+await jsm.streams
+  .add(STREAM)
+  .catch(() => jsm.streams.update(STREAM.name, { subjects: STREAM.subjects }));
+```
+
+With different lists, two services that start together can remove each other's
+subjects, or one of them stops with `stream name already in use`. A new subject is
+added here first, then to the list of every service. Publishing on a subject that
+the stream does not have fails with a misleading `jetstream is not enabled`.
 
 ### Durable consumers
 
@@ -20,6 +35,16 @@ Whoever publishes or consumes creates the stream at startup if it is missing.
 |-------------------------|-------------|----------------|----------|----------|
 | `identity-vehicle-sold` | `EVENTS`    | `vehicle.sold` | identity | explicit |
 | `vehicles-telemetry`    | `TELEMETRY` | `telemetry.>`  | vehicles | explicit |
+| `notifications-events`  | `EVENTS`    | `vehicle.sold`, `appointment.confirmed`, `appointment.completed`, `campaign.activated` | notifications | explicit |
+
+`notifications` has one consumer for all its subjects (`filter_subjects`) and
+handles one event at a time (`max_ack_pending: 1`), so the events arrive in the
+order of the stream even when one of them fails and is sent again. The order
+matters: `notifications` has to know who owns a vehicle before the campaign that
+involves it. At its first start it also receives the sales already made.
+
+An event that can never be handled, for example without a required field, is
+discarded with its reason in the log: sending it again would block the next ones.
 
 ## 2. Event payloads
 
@@ -30,9 +55,14 @@ Whoever publishes or consumes creates the stream at startup if it is missing.
 | `eventId`    | UUID          | Also sent as the `Nats-Msg-Id` header, to avoid duplicates |
 | `occurredAt` | ISO 8601 date | When the event happened                       |
 
+An event carries all the data its consumers need: it comes without the token of a
+user, so they cannot ask the other services for the rest (see `api.md`).
+
 ### `vehicle.sold`
 
-Published by: vehicles. Consumed by: identity.
+Published by: vehicles.
+Consumed by: identity, which creates the account of the owner, and notifications,
+which keeps the email of the owner of each vehicle for the recall campaigns.
 
 ```json
 {
@@ -46,8 +76,9 @@ Published by: vehicles. Consumed by: identity.
 
 ### `dealer.invited`
 
-Published by: identity. 
-Consumer: notifications (not implemented yet, in the first two flows identity only logs the invitation link as a simulated email).
+Published by: identity.
+Consumed by: nobody in the PoC, where identity logs the invitation link as a
+simulated email and the demo reads it from there.
 
 ```json
 {
@@ -63,8 +94,9 @@ Consumer: notifications (not implemented yet, in the first two flows identity on
 
 ### `owner.invited`
 
-Published by: identity. 
-Consumer: notifications (not implemented yet, in the first two flows identity only logs the invitation link as a simulated email).
+Published by: identity.
+Consumed by: nobody in the PoC, where identity logs the invitation link as a
+simulated email and the demo reads it from there.
 
 ```json
 {
@@ -76,6 +108,81 @@ Consumer: notifications (not implemented yet, in the first two flows identity on
   "expiresAt": "..."
 }
 ```
+
+### `appointment.confirmed`
+
+Published by: appointments, when an owner books a slot.
+Consumed by: notifications.
+
+```json
+{
+  "eventId": "...",
+  "occurredAt": "2027-01-08T10:00:00Z",
+  "appointmentId": "...",
+  "dealerId": "...",
+  "dealerName": "...",
+  "vin": "...",
+  "model": "...",
+  "owner": { "firstName": "...", "lastName": "...", "email": "..." },
+  "serviceJobType": "scheduled_service",
+  "startsAt": "2027-01-12T08:00:00Z"
+}
+```
+
+`occurredAt` is when the owner booked, `startsAt` is when the appointment begins.
+The values of `serviceJobType` are in `api.md`. The phone of the owner is left out
+because no consumer needs it.
+
+### `appointment.completed`
+
+Published by: appointments, when the dealer records that the job is done.
+Consumed by: notifications.
+
+Same fields as `appointment.confirmed`; `occurredAt` is when the job was recorded.
+
+### `campaign.activated`
+
+Published by: recalls, when the manufacturer starts a campaign.
+Consumed by: notifications.
+
+```json
+{
+  "eventId": "...",
+  "occurredAt": "2027-01-08T10:00:00Z",
+  "campaignId": "...",
+  "description": "...",
+  "types": ["mechanical_defect"],
+  "endDate": "2027-06-30",
+  "vins": ["..."]
+}
+```
+
+`types` has one or more values, listed in `api.md`. `endDate` is a day, or `null`
+when the campaign has no end. `vins` has every vehicle involved, also the ones not
+sold yet.
+
+There is no data of the owners, on purpose: `recalls` finds the vehicles with the
+token of the manufacturer, which must not see them (requirement RS-06).
+`notifications` takes the owner of a VIN from `vehicle.sold`.
+
+One event for the whole campaign is enough for the PoC. NATS refuses messages over
+1 MB, so a campaign with more than about fifty thousand vehicles would need more.
+
+### From events to notifications
+
+| Event                   | Who receives a notification            | Simulated email |
+|-------------------------|----------------------------------------|-----------------|
+| `vehicle.sold`          | nobody                                 | no              |
+| `appointment.confirmed` | the owner and the dealer               | no              |
+| `appointment.completed` | the owner                              | no              |
+| `campaign.activated`    | the owner of each vehicle already sold | yes, a line in the log of notifications |
+
+An owner is identified by `email` and a dealer by `dealerId`, which is the
+`organizationId` in the token of its users.
+
+The same event can arrive twice. A notification is unique for `eventId`, recipient
+and `vin`, so the second time nothing is saved and no email is sent. `eventId` alone
+is not enough: one campaign creates a notification for each vehicle.
 
 ## 3. Telemetry
 

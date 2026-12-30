@@ -8,8 +8,6 @@ import { ConfigService } from '@nestjs/config';
 import {
   AckPolicy,
   ConsumerMessages,
-  JetStreamApiCodes,
-  JetStreamApiError,
   JetStreamClient,
   JetStreamManager,
   RetentionPolicy,
@@ -20,10 +18,18 @@ import {
 import { NatsConnection, connect } from '@nats-io/transport-node';
 import { randomUUID } from 'node:crypto';
 
-// Stream of the domain events, with the configuration of docs/contracts/events.md.
+// Stream of docs/contracts/events.md. Every service has the whole list, also the
+// subjects it does not use.
 const EVENTS_STREAM = {
   name: 'EVENTS',
-  subjects: ['dealer.invited', 'owner.invited', 'vehicle.sold'],
+  subjects: [
+    'dealer.invited',
+    'owner.invited',
+    'vehicle.sold',
+    'appointment.confirmed',
+    'appointment.completed',
+    'campaign.activated',
+  ],
   retention: RetentionPolicy.Limits,
   storage: StorageType.File,
 };
@@ -118,24 +124,12 @@ export class EventsService implements OnModuleInit, OnApplicationShutdown {
     }
   }
 
-  // Whoever publishes or consumes creates the stream if it is missing.
+  // Creates the stream, or brings an older one to the same subjects.
   private async ensureStream(): Promise<void> {
-    try {
-      await this.jsm.streams.info(EVENTS_STREAM.name);
-      return;
-    } catch (error) {
-      const missing =
-        error instanceof JetStreamApiError &&
-        error.code === JetStreamApiCodes.StreamNotFound;
-      if (!missing) throw error;
-    }
-    try {
-      await this.jsm.streams.add(EVENTS_STREAM);
-    } catch (error) {
-      // Another service may have created it in the meantime: then it exists now.
-      await this.jsm.streams.info(EVENTS_STREAM.name).catch(() => {
-        throw error;
-      });
-    }
+    await this.jsm.streams.add(EVENTS_STREAM).catch(() =>
+      this.jsm.streams.update(EVENTS_STREAM.name, {
+        subjects: EVENTS_STREAM.subjects,
+      }),
+    );
   }
 }
