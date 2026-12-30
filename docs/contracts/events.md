@@ -153,20 +153,20 @@ Consumed by: notifications.
   "description": "...",
   "types": ["mechanical_defect"],
   "endDate": "2027-06-30",
-  "vehicles": [{ "vin": "...", "dealerId": "..." }]
+  "vins": ["..."]
 }
 ```
 
 `types` has one or more values, listed in `api.md`. `endDate` is a day, or `null`
-when the campaign has no end. `vehicles` has every vehicle involved, also the ones
-not sold yet; `dealerId` is `null` for a vehicle not assigned to a dealer.
+when the campaign has no end. `vins` has every vehicle involved, also the ones not
+sold yet.
 
 There is no data of the owners, on purpose: `recalls` finds the vehicles with the
 token of the manufacturer, which must not see them (requirement RS-06).
 `notifications` takes the owner of a VIN from `vehicle.sold`.
 
 One event for the whole campaign is enough for the PoC. NATS refuses messages over
-1 MB, so a campaign with more than about ten thousand vehicles would need more.
+1 MB, so a campaign with more than about fifty thousand vehicles would need more.
 
 ### From events to notifications
 
