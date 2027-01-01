@@ -1,0 +1,16 @@
+# Compose service of recalls, included by the docker-compose.yml at the root.
+services:
+  recalls:
+    build: .
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/recalls
+      NATS_URL: nats://nats:4222
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "3005:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy

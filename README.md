@@ -30,6 +30,7 @@ Nginx (`infra/nginx`) is the single entry point, on http://localhost:8080: it re
 | `identity` | http://localhost:8080/api/identity/ | http://localhost:8080/api/identity/docs | 3001 |
 | `catalog` | http://localhost:8080/api/catalog/ | http://localhost:8080/api/catalog/docs | 3002 |
 | `vehicles` | http://localhost:8080/api/vehicles/ | http://localhost:8080/api/vehicles/docs | 3003 |
+| `recalls` | http://localhost:8080/api/recalls/ | http://localhost:8080/api/recalls/docs | 3005 |
 
 ## Conventions
 
