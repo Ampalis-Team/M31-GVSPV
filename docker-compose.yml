@@ -6,6 +6,7 @@ include:
   - services/identity/compose.yaml
   - services/catalog/compose.yaml
   - services/vehicles/compose.yaml
+  - services/notifications/compose.yaml
   - simulator/compose.yaml
   - infra/nginx/compose.yaml
 
