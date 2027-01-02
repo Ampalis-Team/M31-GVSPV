@@ -10,8 +10,7 @@ import {
 import { NatsConnection, connect } from '@nats-io/transport-node';
 import { randomUUID } from 'node:crypto';
 
-// Stream of docs/contracts/events.md. Every service has the whole list, also the
-// subjects it does not use.
+// Stream of docs/contracts/events.md. Every service has the whole list, also the subjects it does not use.
 const STREAM = {
   name: 'EVENTS',
   subjects: [
@@ -31,17 +30,17 @@ export class EventsService implements OnModuleInit, OnModuleDestroy {
   private nc: NatsConnection;
   private js: JetStreamClient;
 
-  constructor(private readonly config: ConfigService) { }
+  constructor(private readonly config: ConfigService) {}
 
   async onModuleInit(): Promise<void> {
     this.nc = await connect({
       servers: this.config.getOrThrow<string>('NATS_URL'),
       name: 'recalls-events',
-      // keep trying if NATS restarts while recalls is running
+      // Keep trying if NATS restarts while recalls is running.
       maxReconnectAttempts: -1,
     });
     const jsm = await jetstreamManager(this.nc);
-    // creates the stream, or brings an older one to the same subjects
+    // Creates the stream, or brings an older one to the same subjects.
     await jsm.streams
       .add(STREAM)
       .catch(() =>
@@ -54,7 +53,7 @@ export class EventsService implements OnModuleInit, OnModuleDestroy {
     await this.nc?.drain();
   }
 
-  // it ends only when JetStream has stored the event, otherwise it throws
+  // It ends only when JetStream has stored the event, otherwise it throws.
   async publish(
     subject: string,
     occurredAt: Date,
@@ -64,7 +63,7 @@ export class EventsService implements OnModuleInit, OnModuleDestroy {
     await this.js.publish(
       subject,
       JSON.stringify({ eventId, occurredAt, ...data }),
-      // sent as Nats-Msg-Id: JetStream drops a second copy of the same event
+      // Sent as Nats-Msg-Id: JetStream drops a second copy of the same event.
       { msgID: eventId },
     );
   }

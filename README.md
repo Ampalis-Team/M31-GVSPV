@@ -17,7 +17,7 @@ PostgreSQL has one database per service, created at the first start by `infra/po
 
 ### Compose layout
 
-`docker-compose.yml` defines the shared infrastructure (PostgreSQL and NATS) and includes the `compose.yaml` in the folder of each service: `services/identity`, `services/catalog`, `services/vehicles`, `simulator` and `infra/nginx`. Each one defines only the services of its folder, so work on different services does not touch the same file; paths in it, such as `build: .`, are relative to its folder. A folder whose service is not written yet has a `compose.yaml` with `services: {}`.
+`docker-compose.yml` defines the shared infrastructure (PostgreSQL and NATS) and includes the `compose.yaml` in the folder of each service: `services/identity`, `services/catalog`, `services/vehicles`, `services/recalls`, `simulator` and `infra/nginx`. Each one defines only the services of its folder, so work on different services does not touch the same file; paths in it, such as `build: .`, are relative to its folder. A folder whose service is not written yet has a `compose.yaml` with `services: {}`.
 
 Every command runs from the root, for example `docker compose up -d --build identity` or `docker compose logs -f identity`.
 
